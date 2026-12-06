@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/sidebar";
 import { SourceCard } from "@/components/source-card";
 import { SourcesDialog } from "@/components/sources-dialog";
 import { MAX_MESSAGE_LENGTH } from "@/lib/types";
+import { isWorkday, WEEKEND_TEXT } from "@/lib/workdays";
 import type { ChatMessage, ChatSummary, SourceDoc } from "@/lib/types";
 
 const EXAMPLE_QUESTIONS = [
@@ -52,6 +53,11 @@ export function ChatApp() {
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    setClosed(!isWorkday());
+  }, []);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -163,6 +169,10 @@ export function ChatApp() {
   const send = async (text: string) => {
     const content = text.trim();
     if (!content || sending) return;
+    if (!isWorkday()) {
+      setClosed(true);
+      return;
+    }
     if (content.length > MAX_MESSAGE_LENGTH) {
       setError(`Küsimus on liiga pikk (kuni ${MAX_MESSAGE_LENGTH} tähemärki).`);
       return;
@@ -298,6 +308,7 @@ export function ChatApp() {
                       key={q}
                       type="button"
                       onClick={() => void send(q)}
+                      disabled={closed}
                       className="rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-700 transition-colors hover:border-violet-300 hover:bg-violet-50"
                     >
                       {q}
@@ -352,6 +363,15 @@ export function ChatApp() {
 
         <div className="shrink-0 border-t border-zinc-200 bg-white px-3 py-3 sm:px-4">
           <div className="mx-auto w-full max-w-3xl">
+            {closed && (
+              <div
+                role="status"
+                className="mb-2 flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900"
+              >
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                <span className="flex-1">{WEEKEND_TEXT}</span>
+              </div>
+            )}
             {error && (
               <div
                 role="alert"
@@ -374,6 +394,7 @@ export function ChatApp() {
                 onKeyDown={onKeyDown}
                 rows={1}
                 maxLength={MAX_MESSAGE_LENGTH}
+                disabled={closed}
                 placeholder="Küsi detailplaneeringu menetluse kohta..."
                 className="block max-h-40 w-full resize-none bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
               />
@@ -388,7 +409,7 @@ export function ChatApp() {
                       {input.length}/{MAX_MESSAGE_LENGTH}
                     </span>
                   )}
-                  <Button size="sm" onClick={() => void send(input)} disabled={sending || !input.trim()}>
+                  <Button size="sm" onClick={() => void send(input)} disabled={closed || sending || !input.trim()}>
                     <Send className="h-4 w-4" />
                     Saada
                   </Button>

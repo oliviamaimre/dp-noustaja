@@ -2,6 +2,7 @@ import { dbErrorResponse, prisma } from "@/lib/db";
 import { generateAnswer } from "@/lib/answer";
 import { searchChunks } from "@/lib/search";
 import { MAX_MESSAGE_LENGTH, type SourceCard } from "@/lib/types";
+import { isWorkday, WEEKEND_TEXT } from "@/lib/workdays";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ function titleFrom(question: string) {
 }
 
 export async function POST(request: Request, { params }: Ctx) {
+  if (!isWorkday()) return Response.json({ error: WEEKEND_TEXT }, { status: 503 });
+
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
   const question = typeof body?.content === "string" ? body.content.trim() : "";
